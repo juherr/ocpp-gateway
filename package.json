@@ -45,20 +45,20 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
     "@open-ocpp-trace/core": "^0.1.0",
     "@open-ocpp-trace/jsonl": "^0.1.0",
     "@open-ocpp-trace/viewer-standalone": "^0.1.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
     "@types/ws": "^8.18.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.6.3",
     "prismjs": "^1.30.0",
     "typescript": "^7.0.2",
-    "vite-plus": "^1.7.0",
-    "vitest": "5.1.0"
+    "vite-plus": "^1.9.0",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{ts,mts,js,mjs,cjs}": [
