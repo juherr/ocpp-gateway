@@ -40,9 +40,9 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@sentry/node": "^11.14.0",
-    "mongodb": "^7.9.0",
-    "ws": "^8.23.0"
+    "@sentry/node": "^11.23.0",
+    "mongodb": "^7.10.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
