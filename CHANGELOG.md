@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional passive protocol inspection: `PROTOCOL_INSPECTION=envelope` logs the
+  frames that are not valid OCPP-J, `payload` also those sent the wrong way or
+  whose payload its OCPP schema refuses. Frames are still forwarded unchanged.
+
 ## [0.2.0] - 2026-11-19
 
 Adds trace archiving to MongoDB, a live viewer, error reporting to Sentry,

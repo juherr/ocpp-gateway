@@ -30,6 +30,19 @@ export default defineConfig({
       // CommonJS on purpose: `main` is dist/index.cjs and src/index.ts finds
       // the viewer's page through __dirname.
       checks: { legacyCjs: false },
+      // The bundle holds the OCPP SDK and OCPP schemas: what their licenses ask
+      // to ship with them goes wherever dist/ goes, the Docker images included.
+      copy: [
+        { from: "node_modules/@open-ocpp-stack/ocpp-ts/LICENSE", to: "dist/licenses/ocpp-ts" },
+        {
+          from: "node_modules/@open-ocpp-stack/ocpp-ts/provenance/NOTICE.md",
+          to: "dist/licenses/ocpp-ts/provenance",
+        },
+        {
+          from: "node_modules/@open-ocpp-stack/ocpp-ts/schemas/NOTICE.md",
+          to: "dist/licenses/ocpp-ts/schemas",
+        },
+      ],
     },
     // The viewer's page: one browser script (dist/viewer/viewer.js) plus the
     // html and css it needs, read by the gateway at viewer startup.

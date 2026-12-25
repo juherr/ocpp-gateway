@@ -49,6 +49,7 @@ Modules in `src/`, bundled by `vp pack` into CommonJS `dist/index.cjs` (entry `s
 - **`tenants.ts`**, **`limits.ts`**, **`sessions.ts`** — tenant resolution from the host header, admission control (`SessionLimiter`, `RejectionLog`), live-session registry (`SessionRegistry`).
 - **`connection.ts`** — the core: `ChargerConnection`, one charger session and all its upstream links.
 - **`trace/`** — trace archiving (`frame.ts`, `record.ts`, `correlator.ts`, `session-tracer.ts`, `writer.ts`, `mongo-store.ts`, `archive.ts`); only `mongo-store.ts` imports `mongodb`.
+- **`inspection/`** — opt-in passive protocol inspection on `@open-ocpp-stack/ocpp-ts` (`inspection.ts`, `payloads.ts`), loaded only when enabled; never throws, only logs.
 - **`viewer/`** — the live viewer's HTTP server (`auth.ts`, `server.ts`, `hub.ts`, `assets.ts`).
 - **`web/viewer/`**, **`web/viewer-next/`** — the browser pages, type-checked by `tsconfig.web.json`.
 - **`logger.ts`**, **`error-reporter.ts`**, **`monitoring/sentry.ts`** — structured logging, the `ErrorReporter` port, its Sentry adapter (the only file importing `@sentry/node`).

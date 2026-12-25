@@ -18,6 +18,7 @@ describe("loadConfig", () => {
     "MAX_SESSIONS_PER_SOURCE",
     "CLIENT_IP_HEADER",
     "CHARGER_PING_INTERVAL",
+    "PROTOCOL_INSPECTION",
     "TRACE_ENABLED",
     "TRACE_MONGODB_URI",
     "TRACE_MONGODB_DATABASE",
@@ -62,6 +63,7 @@ describe("loadConfig", () => {
     expect(config.maxSessionsPerSource).toBeUndefined();
     expect(config.clientIpHeader).toBeUndefined();
     expect(config.chargerPingIntervalMs).toBe(0);
+    expect(config.inspection).toBeUndefined();
     expect(config.trace).toBeUndefined();
     expect(config.sentry).toBeUndefined();
     expect(config.viewer).toBeUndefined();
@@ -141,6 +143,22 @@ describe("loadConfig", () => {
     vi.stubEnv("MAX_BUFFERED_BYTES", String(2 * 1024 * 1024));
 
     expect(() => loadConfig()).toThrow("Invalid value for environment variable MAX_BUFFERED_BYTES");
+  });
+
+  it.each([
+    ["off", undefined],
+    ["envelope", "envelope"],
+    ["PAYLOAD", "payload"],
+  ])("reads PROTOCOL_INSPECTION '%s' as %s", (value, expected) => {
+    vi.stubEnv("PROTOCOL_INSPECTION", value);
+
+    expect(loadConfig().inspection).toBe(expected);
+  });
+
+  it("rejects an unknown PROTOCOL_INSPECTION", () => {
+    vi.stubEnv("PROTOCOL_INSPECTION", "strict");
+
+    expect(() => loadConfig()).toThrow("PROTOCOL_INSPECTION");
   });
 
   it.each([
