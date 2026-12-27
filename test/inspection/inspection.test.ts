@@ -51,6 +51,13 @@ describe.each(["envelope", "payload"] as const)("protocol inspection, %s level",
     expect(issues()).toEqual([expect.objectContaining({ source: "charger", ...expected })]);
   });
 
+  it("ignores a frame observed after the end", async () => {
+    const { session, issues } = await open(level);
+    session.end();
+    session.observe("not json", "text", CHARGER, ALL);
+    expect(issues()).toEqual([]);
+  });
+
   it("names what is readable in a refused frame", async () => {
     const { session, issues } = await open(level);
     session.observe(`[2,"${"x".repeat(500)}","Heartbeat",{}]`, "text", CHARGER, ALL);

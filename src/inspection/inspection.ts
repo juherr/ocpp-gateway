@@ -61,7 +61,7 @@ export interface SessionInspection {
     link: InspectedLink,
     conversations: readonly string[],
   ): void;
-  /** Log how many problems the session had; call once, when it ends. */
+  /** Log how many problems the session had; call once: later frames are ignored. */
   end(): void;
 }
 
@@ -158,6 +158,7 @@ class FrameInspection implements SessionInspection {
   /** Where the frame being observed comes from: `observe` notifies synchronously. */
   private link!: InspectedLink;
   private conversations: readonly string[] = [];
+  private ended = false;
   private readonly inspector;
 
   constructor(
@@ -178,6 +179,8 @@ class FrameInspection implements SessionInspection {
     link: InspectedLink,
     conversations: readonly string[],
   ): void {
+    // Forwarding a frame may have ended the session, whose summary is logged.
+    if (this.ended) return;
     this.link = link;
     this.conversations = conversations;
     this.inspector.observe(raw, {
@@ -223,6 +226,7 @@ class FrameInspection implements SessionInspection {
   }
 
   end(): void {
+    this.ended = true;
     this.correlator.clear();
     this.issues.end();
   }
