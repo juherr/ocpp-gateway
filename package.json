@@ -41,26 +41,26 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@sentry/node": "^11.14.0",
-    "mongodb": "^7.9.0",
-    "ws": "^8.23.0"
+    "@sentry/node": "^11.29.0",
+    "mongodb": "^7.10.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@open-ocpp-stack/ocpp-ts": "0.0.1-alpha.6",
     "@open-ocpp-trace/core": "^0.1.0",
     "@open-ocpp-trace/jsonl": "^0.1.0",
     "@open-ocpp-trace/viewer-standalone": "^0.1.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/prismjs": "^1.26.6",
     "@types/ws": "^8.18.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.7.1",
     "prismjs": "^1.30.0",
-    "typescript": "^7.0.2",
-    "vite-plus": "^1.7.0",
-    "vitest": "5.1.0"
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.12.0",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{ts,mts,js,mjs,cjs}": [
