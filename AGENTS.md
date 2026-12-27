@@ -21,6 +21,7 @@ npm run typecheck  # tsc --noEmit (Vite+ bundling strips types, so type-check se
 npm run build      # vp pack → dist/index.cjs (Rolldown/tsdown bundle, ws external)
 npm test           # vitest run (unit + integration)
 npm run test:watch # vitest watch
+npm run bench:inspection # cost of PROTOCOL_INSPECTION, on the built dist/ (~40 s)
 npm start          # node dist/index.cjs (requires built dist/ + a routes file)
 npm run dev        # vp pack --watch + node --watch dist/index.cjs
 

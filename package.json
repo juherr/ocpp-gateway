@@ -35,6 +35,7 @@
     "dev": "vp pack --watch & node --enable-source-maps --watch dist/index.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench:inspection": "node bench/inspection.mjs",
     "lint": "vp lint && vp fmt --check",
     "format": "vp fmt --write && vp lint --fix",
     "prepare": "husky"

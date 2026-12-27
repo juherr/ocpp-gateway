@@ -382,6 +382,17 @@ Each distinct problem is logged once per session, as a `non-conforming OCPP fram
 
 Only `ocpp1.6` and `ocpp2.0.1` sessions are inspected; a session with another sub-protocol, or none, logs that it is skipped. Off (the default), none of this code is loaded.
 
+Inspection runs on the event loop all sessions share, so a frame delays the others while it is checked. Round trips through the gateway, for the sender of the frame and for another charger's Heartbeats meanwhile (medians on one development machine, `npm run bench:inspection`):
+
+| Frame                                 | `off`          | `envelope`       | `payload`        |
+| ------------------------------------- | -------------- | ---------------- | ---------------- |
+| MeterValues, 1 value                  | 0.1 / 0.1 ms   | 0.1 / 0.1 ms     | 0.1 / 0.1 ms     |
+| MeterValues, 10 kB                    | 0.1 / 0.1 ms   | 0.1 / 0.2 ms     | 0.4 / 0.6 ms     |
+| MeterValues, 1 MB                     | 2.7 / 2.6 ms   | 7.4 / 2.5 ms     | 24 / 18 ms       |
+| Hostile: 1 MB of unknown properties   | 2.6 / 2.5 ms   | 33 / 27 ms       | 55 / 50 ms       |
+
+The target is under 1 ms added per frame up to 10 kB, which covers usual OCPP traffic. Nothing bounds the cost of larger frames but `MAX_MESSAGE_BYTES`: lower it, or leave inspection off, where chargers you do not trust can connect.
+
 ## Trace archiving (optional)
 
 With `TRACE_ENABLED=true`, the gateway stores **every OCPP frame it receives** — from the charger, from the primary CSMS, and from each secondary CSMS — in the MongoDB collection `ocpp_traces`, as [Open OCPP Trace](https://github.com/open-ocpp-trace/specification) v1.1 records. Archiving is off by default; when off, no MongoDB connection is made, the driver is not even loaded, and forwarding is unchanged.
@@ -631,4 +642,4 @@ This project is a fork of [joulo-ocpp-proxy](https://github.com/joulo-nl/joulo-o
 
 [MIT](LICENSE) — use it however you like.
 
-The bundles in `dist/` include third-party code under its own license: the [Open OCPP Trace SDK](https://github.com/open-ocpp-trace/sdk) (Apache-2.0) and, in the viewer page, [Prism](https://prismjs.com) (MIT).
+The bundles in `dist/` include third-party code under its own license: the [Open OCPP Trace SDK](https://github.com/open-ocpp-trace/sdk) (Apache-2.0), the [ocpp-ts](https://github.com/open-ocpp-stack/ocpp-ts) SDK (Apache-2.0, with OCPP schemas: see `dist/licenses/ocpp-ts/`) and, in the viewer page, [Prism](https://prismjs.com) (MIT).
