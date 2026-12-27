@@ -21,6 +21,7 @@ npm run typecheck  # tsc --noEmit (Vite+ bundling strips types, so type-check se
 npm run build      # vp pack → dist/index.cjs (Rolldown/tsdown bundle, ws external)
 npm test           # vitest run (unit + integration)
 npm run test:watch # vitest watch
+npm run bench:inspection # cost of PROTOCOL_INSPECTION, on the built dist/ (~40 s)
 npm start          # node dist/index.cjs (requires built dist/ + a routes file)
 npm run dev        # vp pack --watch + node --watch dist/index.cjs
 
@@ -49,6 +50,7 @@ Modules in `src/`, bundled by `vp pack` into CommonJS `dist/index.cjs` (entry `s
 - **`tenants.ts`**, **`limits.ts`**, **`sessions.ts`** — tenant resolution from the host header, admission control (`SessionLimiter`, `RejectionLog`), live-session registry (`SessionRegistry`).
 - **`connection.ts`** — the core: `ChargerConnection`, one charger session and all its upstream links.
 - **`trace/`** — trace archiving (`frame.ts`, `record.ts`, `correlator.ts`, `session-tracer.ts`, `writer.ts`, `mongo-store.ts`, `archive.ts`); only `mongo-store.ts` imports `mongodb`.
+- **`inspection/`** — opt-in passive protocol inspection on `@open-ocpp-stack/ocpp-ts` (`inspection.ts`, `payloads.ts`), loaded only when enabled; never throws, only logs.
 - **`viewer/`** — the live viewer's HTTP server (`auth.ts`, `server.ts`, `hub.ts`, `assets.ts`).
 - **`web/viewer/`**, **`web/viewer-next/`** — the browser pages, type-checked by `tsconfig.web.json`.
 - **`logger.ts`**, **`error-reporter.ts`**, **`monitoring/sentry.ts`** — structured logging, the `ErrorReporter` port, its Sentry adapter (the only file importing `@sentry/node`).

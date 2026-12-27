@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { loadConfig } from "./config";
 import { type ErrorReporter, noopErrorReporter } from "./error-reporter";
+import type { Inspection } from "./inspection/inspection";
 import { configureLogger, createLogger } from "./logger";
 import { startProxy } from "./proxy";
 import { RouteStore } from "./routes";
@@ -96,6 +97,17 @@ async function main() {
     }
   }
 
+  let inspection: Inspection | undefined;
+  if (config.inspection) {
+    try {
+      // Only loaded when enabled, like the MongoDB driver.
+      const { openInspection } = await import("./inspection/inspection");
+      inspection = await openInspection(config.inspection);
+    } catch (err) {
+      return fail("failed to start protocol inspection", err);
+    }
+  }
+
   // The live viewer's stream: attached to every viewed session, it only does
   // work while a browser is connected.
   const hub =
@@ -106,7 +118,11 @@ async function main() {
       maxMessageBytes: config.maxMessageBytes,
     });
 
-  const gateway = startProxy(config, routes, { traceSink: archive?.sink, liveSink: hub });
+  const gateway = startProxy(config, routes, {
+    traceSink: archive?.sink,
+    liveSink: hub,
+    inspection,
+  });
   // A gateway that cannot listen (port taken…) has nothing left to run: the
   // proxy has logged and reported the error, exit non-zero once it is sent.
   const exitOnListenError = () => void exit(1);

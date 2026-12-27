@@ -77,6 +77,10 @@ export interface ViewerConfig {
   clientIpHeader?: string;
 }
 
+/** `envelope`: the OCPP-J frame only; `payload`: also its direction and its payload's schema. */
+export const INSPECTION_LEVELS = ["off", "envelope", "payload"] as const;
+export type InspectionLevel = Exclude<(typeof INSPECTION_LEVELS)[number], "off">;
+
 /** Sentry error reporting settings; see README "Error reporting". */
 export interface SentryConfig {
   /** Not a secret (it only allows sending events), but never echoed either. */
@@ -127,6 +131,8 @@ export interface Config {
    * for 3 intervals is disconnected. 0 or unset: no ping.
    */
   chargerPingIntervalMs?: number;
+  /** Passive protocol inspection of the relayed frames. Unset: disabled. */
+  inspection?: InspectionLevel;
   /** Trace archiving to MongoDB. Unset: disabled. */
   trace?: TraceConfig;
   /** Error reporting to Sentry. Unset: disabled. */
@@ -301,6 +307,10 @@ export function loadConfig(): Config {
     parseOptionalIntegerInRange(value, 0, 0, MAX_CHARGER_PING_INTERVAL_SECONDS),
   );
 
+  const inspection = parseEnv("PROTOCOL_INSPECTION", (value) =>
+    parseStringUnion(value, INSPECTION_LEVELS, "off"),
+  );
+
   return {
     port,
     listenHost,
@@ -318,6 +328,7 @@ export function loadConfig(): Config {
     maxSessionsPerSource,
     clientIpHeader,
     chargerPingIntervalMs: chargerPingIntervalSeconds * 1000,
+    inspection: inspection === "off" ? undefined : inspection,
     trace: loadTraceConfig(maxMessageBytes),
     sentry: loadSentryConfig(),
     viewer: loadViewerConfig(port),

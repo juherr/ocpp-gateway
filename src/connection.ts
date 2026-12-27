@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import WebSocket from "ws";
+import type { InspectedLink, Inspection, SessionInspection } from "./inspection/inspection";
 import { createLogger } from "./logger";
 import { type Route, buildTargetUrl } from "./routes";
 import { type SessionKey, formatSessionKey } from "./sessions";
@@ -52,6 +53,8 @@ import {
  *   captured once, at ingress, and each destination's delivery outcome is
  *   tracked (queued, submitted, written, failed, dropped) on that same
  *   record. Without one, forwarding is exactly as if tracing did not exist.
+ * - With protocol inspection, each frame is shown to it once forwarded: it
+ *   only logs what does not conform, and never answers nor holds a frame.
  */
 
 export const SECONDARY_RECONNECT_DELAY_MS = 10_000;
@@ -73,7 +76,17 @@ interface QueuedMessage {
   delivery?: DeliveryTracker;
 }
 
+/** The primary's exchange with the charger, for the protocol inspection. */
+const PRIMARY_CONVERSATION = "primary";
+const PRIMARY_LINK: InspectedLink = {
+  source: "primary",
+  conversation: PRIMARY_CONVERSATION,
+  offeredTo: [PRIMARY_CONVERSATION],
+};
+
 interface SecondaryState {
+  /** This mirror's exchange with the charger, for the protocol inspection. */
+  link: InspectedLink;
   /** Backend id, the secondary's name in traces. */
   id: string;
   url: string;
@@ -94,6 +107,8 @@ export class ChargerConnection {
   private readonly primaryQueue: BoundedQueue<QueuedMessage>;
   private secondaries: SecondaryState[] = [];
   private tracer: SessionTracer | undefined;
+  private readonly inspection: SessionInspection | undefined;
+  private chargerLink!: InspectedLink;
   private alive = true;
   /** Pings the charger while the session is open; null when the option is off. */
   private chargerKeepalive: ReturnType<typeof setInterval> | null = null;
@@ -120,10 +135,13 @@ export class ChargerConnection {
      * is refused; by default the size of an upstream queue.
      */
     private readonly maxBufferedBytes = Math.max(UPSTREAM_MAX_QUEUE_BYTES, maxPayload),
+    /** Passive protocol inspection; none: frames are not inspected. */
+    inspection?: Inspection,
   ) {
     // Tag logs with the tenant too: two tenants may share a chargeBoxId.
     this.log = createLogger(formatSessionKey(key));
     this.primaryQueue = this.createQueue();
+    this.inspection = inspection?.session(protocol, this.log);
     this.setup();
   }
 
@@ -145,14 +163,22 @@ export class ChargerConnection {
       return;
     }
 
-    for (const backend of this.route.secondaries) {
+    for (const [index, backend] of this.route.secondaries.entries()) {
       const url = buildTargetUrl(backend, this.key.chargeBoxId);
+      const logUrl = redactUrl(url);
       const state: SecondaryState = {
+        link: {
+          source: "secondary",
+          conversation: `secondary-${index}`,
+          // The charger never sees a secondary's CALL: nothing will answer it.
+          offeredTo: [],
+          url: logUrl,
+        },
         // Only read when tracing (archive or live viewer), which requires
         // backend ids (see startProxy).
         id: backend.id!,
         url,
-        logUrl: redactUrl(url),
+        logUrl,
         ws: null,
         queue: this.createQueue(),
         keepalive: null,
@@ -168,6 +194,13 @@ export class ChargerConnection {
       }
       this.secondaries.push(state);
     }
+
+    this.chargerLink = {
+      source: "charger",
+      // The charger only ever answers CALLs it received: the primary's.
+      conversation: PRIMARY_CONVERSATION,
+      offeredTo: [PRIMARY_CONVERSATION, ...this.secondaries.map((sec) => sec.link.conversation)],
+    };
 
     // Destinations are the secondaries actually set up, in forwarding order.
     if (this.traceSinks.length > 0) {
@@ -254,6 +287,7 @@ export class ChargerConnection {
       });
 
       frame?.commit();
+      this.inspection?.observe(raw, encodingOf(data, isBinary), this.chargerLink);
     });
 
     this.charger.on("close", (code, reason) => {
@@ -366,6 +400,7 @@ export class ChargerConnection {
         frame?.delivery(0).dropped("link-not-open");
       }
       frame?.commit();
+      this.inspection?.observe(raw, encodingOf(data, isBinary), PRIMARY_LINK);
     });
 
     ws.on("close", (code, reason) => {
@@ -427,6 +462,7 @@ export class ChargerConnection {
       }
       this.log.debugOcppFrame("secondary response (ignored)", raw, { url: state.logUrl });
       this.tracer?.fromSecondary(state.id, raw, encodingOf(data, isBinary));
+      this.inspection?.observe(raw, encodingOf(data, isBinary), state.link);
     });
 
     ws.on("pong", () => {
@@ -643,6 +679,7 @@ export class ChargerConnection {
     for (const sec of this.secondaries) close(sec.ws);
     close(this.charger);
 
+    this.inspection?.end();
     this.log.info("session ended");
     this.onEnd();
   }

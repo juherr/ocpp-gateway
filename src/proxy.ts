@@ -3,6 +3,7 @@ import type { Socket } from "node:net";
 import { type WebSocket, WebSocketServer } from "ws";
 import type { Config } from "./config";
 import { ChargerConnection } from "./connection";
+import type { Inspection } from "./inspection/inspection";
 import { RejectionLog, type SessionLease, SessionLimiter } from "./limits";
 import { createLogger } from "./logger";
 import type { RouteStore } from "./routes";
@@ -32,6 +33,8 @@ export interface ProxyOptions {
    * while no sink of the session is active. Unset: no live viewer.
    */
   liveSink?: TraceSink;
+  /** Passive protocol inspection of every session's frames. Unset: none. */
+  inspection?: Inspection;
 }
 
 /**
@@ -193,6 +196,7 @@ export function startProxy(config: Config, routes: RouteStore, options: ProxyOpt
       () => lease.primaryOpened(),
       config.chargerPingIntervalMs,
       config.maxBufferedBytes,
+      options.inspection,
     );
     leases.set(conn, lease);
     sessions.add(key, authHeader, conn);

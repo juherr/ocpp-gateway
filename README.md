@@ -255,6 +255,7 @@ All configuration is done through environment variables:
 | `MAX_SESSIONS_PER_SOURCE`      | No       | — (unlimited)   | Live charger sessions per client source (IP address); more are closed with `1013` |
 | `CLIENT_IP_HEADER`             | No       | — (socket address) | Header holding the client's IP address, set by a **trusted** reverse proxy (e.g. `cf-connecting-ip`, `x-real-ip`). A connection without exactly one value that is a bare IP address is closed with `1008` |
 | `CHARGER_PING_INTERVAL`        | No       | `0` (off)       | Seconds between the WebSocket pings the gateway sends each charge point (`0`–`3600`), so idle proxies keep the connection open; a charge point silent for 3 intervals is disconnected. See [Charger keepalive](#charger-keepalive-optional) |
+| `PROTOCOL_INSPECTION`          | No       | `off`           | Log the frames that do not conform to OCPP: `off`, `envelope` or `payload`. See [Protocol inspection](#protocol-inspection-optional) |
 | `TRACE_ENABLED`                | No       | `false`         | Archive every OCPP frame in MongoDB. See [Trace archiving](#trace-archiving-optional) |
 | `TRACE_MONGODB_URI`            | With `TRACE_ENABLED` | —   | `mongodb://` or `mongodb+srv://` connection string. May carry credentials; never logged |
 | `TRACE_MONGODB_DATABASE`       | No       | `ocpp_gateway`  | Database holding the `ocpp_traces` collection                                       |
@@ -369,6 +370,28 @@ Limitations:
 
 - an invalid environment variable is not reported (the DSN is read from that same configuration); the gateway exits with the error on stderr;
 - the [Cloudflare deployment](deploy/cloudflare/) does not pass `SENTRY_*` variables to the gateway.
+
+## Protocol inspection (optional)
+
+Set `PROTOCOL_INSPECTION` to have the gateway log the frames that do not conform to OCPP, from the charger, the primary and each secondary. It is passive: every frame is forwarded unchanged first, whatever is found, and nothing is ever answered or held back.
+
+- `envelope` checks the OCPP-J frame: JSON, message type, message id, number of elements, action.
+- `payload` also checks that the action exists and is sent the right way, and the payload against the OCPP JSON schema. A response is checked against the CALL it answers.
+
+Each distinct problem is logged once per session, as a `non-conforming OCPP frame` warning (at most 50 per session), and the session's total is logged when it ends. Payload values are never logged, only the path of the failing property.
+
+Only `ocpp1.6` and `ocpp2.0.1` sessions are inspected; a session with another sub-protocol, or none, logs that it is skipped. Off (the default), none of this code is loaded.
+
+Inspection runs on the event loop all sessions share, so a frame delays the others while it is checked. Round trips through the gateway, for the sender of the frame and for another charger's Heartbeats meanwhile (medians on one development machine, `npm run bench:inspection`):
+
+| Frame                                 | `off`          | `envelope`       | `payload`        |
+| ------------------------------------- | -------------- | ---------------- | ---------------- |
+| MeterValues, 1 value                  | 0.1 / 0.1 ms   | 0.1 / 0.1 ms     | 0.1 / 0.1 ms     |
+| MeterValues, 10 kB                    | 0.1 / 0.1 ms   | 0.1 / 0.2 ms     | 0.4 / 0.6 ms     |
+| MeterValues, 1 MB                     | 2.7 / 2.6 ms   | 7.4 / 2.5 ms     | 24 / 18 ms       |
+| Hostile: 1 MB of unknown properties   | 2.6 / 2.5 ms   | 33 / 27 ms       | 55 / 50 ms       |
+
+The target is under 1 ms added per frame up to 10 kB, which covers usual OCPP traffic. Nothing bounds the cost of larger frames but `MAX_MESSAGE_BYTES`: lower it, or leave inspection off, where chargers you do not trust can connect.
 
 ## Trace archiving (optional)
 
@@ -619,4 +642,4 @@ This project is a fork of [joulo-ocpp-proxy](https://github.com/joulo-nl/joulo-o
 
 [MIT](LICENSE) — use it however you like.
 
-The bundles in `dist/` include third-party code under its own license: the [Open OCPP Trace SDK](https://github.com/open-ocpp-trace/sdk) (Apache-2.0) and, in the viewer page, [Prism](https://prismjs.com) (MIT).
+The bundles in `dist/` include third-party code under its own license: the [Open OCPP Trace SDK](https://github.com/open-ocpp-trace/sdk) (Apache-2.0), the [ocpp-ts](https://github.com/open-ocpp-stack/ocpp-ts) SDK (Apache-2.0, with OCPP schemas: see `dist/licenses/ocpp-ts/`) and, in the viewer page, [Prism](https://prismjs.com) (MIT).
