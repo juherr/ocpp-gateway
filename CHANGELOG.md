@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frames that are not valid OCPP-J, `payload` also those sent the wrong way or
   whose payload its OCPP schema refuses. Frames are still forwarded unchanged.
 
+### Changed
+
+- Updated the runtime dependencies: `ws` 8.23.4, `mongodb` 7.10.1 and
+  `@sentry/node` 11.29.0.
+
 ## [0.2.0] - 2026-11-19
 
 Adds trace archiving to MongoDB, a live viewer, error reporting to Sentry,
