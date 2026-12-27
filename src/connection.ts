@@ -78,10 +78,11 @@ interface QueuedMessage {
 
 /** The primary's exchange with the charger, for the protocol inspection. */
 const PRIMARY_CONVERSATION = "primary";
-const PRIMARY_ONLY = [PRIMARY_CONVERSATION];
-const PRIMARY_LINK: InspectedLink = { source: "primary", conversation: PRIMARY_CONVERSATION };
-/** The charger only ever answers CALLs it received: the primary's. */
-const CHARGER_LINK: InspectedLink = { source: "charger", conversation: PRIMARY_CONVERSATION };
+const PRIMARY_LINK: InspectedLink = {
+  source: "primary",
+  conversation: PRIMARY_CONVERSATION,
+  offeredTo: [PRIMARY_CONVERSATION],
+};
 
 interface SecondaryState {
   /** This mirror's exchange with the charger, for the protocol inspection. */
@@ -107,8 +108,7 @@ export class ChargerConnection {
   private secondaries: SecondaryState[] = [];
   private tracer: SessionTracer | undefined;
   private readonly inspection: SessionInspection | undefined;
-  /** Every CSMS a mirrored CALL is offered to. */
-  private conversations: string[] = [];
+  private chargerLink!: InspectedLink;
   private alive = true;
   /** Pings the charger while the session is open; null when the option is off. */
   private chargerKeepalive: ReturnType<typeof setInterval> | null = null;
@@ -167,7 +167,13 @@ export class ChargerConnection {
       const url = buildTargetUrl(backend, this.key.chargeBoxId);
       const logUrl = redactUrl(url);
       const state: SecondaryState = {
-        link: { source: "secondary", conversation: `secondary-${index}`, url: logUrl },
+        link: {
+          source: "secondary",
+          conversation: `secondary-${index}`,
+          // The charger never sees a secondary's CALL: nothing will answer it.
+          offeredTo: [],
+          url: logUrl,
+        },
         // Only read when tracing (archive or live viewer), which requires
         // backend ids (see startProxy).
         id: backend.id!,
@@ -189,10 +195,12 @@ export class ChargerConnection {
       this.secondaries.push(state);
     }
 
-    this.conversations = [
-      PRIMARY_CONVERSATION,
-      ...this.secondaries.map((sec) => sec.link.conversation),
-    ];
+    this.chargerLink = {
+      source: "charger",
+      // The charger only ever answers CALLs it received: the primary's.
+      conversation: PRIMARY_CONVERSATION,
+      offeredTo: [PRIMARY_CONVERSATION, ...this.secondaries.map((sec) => sec.link.conversation)],
+    };
 
     // Destinations are the secondaries actually set up, in forwarding order.
     if (this.traceSinks.length > 0) {
@@ -279,7 +287,7 @@ export class ChargerConnection {
       });
 
       frame?.commit();
-      this.inspection?.observe(raw, encodingOf(data, isBinary), CHARGER_LINK, this.conversations);
+      this.inspection?.observe(raw, encodingOf(data, isBinary), this.chargerLink);
     });
 
     this.charger.on("close", (code, reason) => {
@@ -392,7 +400,7 @@ export class ChargerConnection {
         frame?.delivery(0).dropped("link-not-open");
       }
       frame?.commit();
-      this.inspection?.observe(raw, encodingOf(data, isBinary), PRIMARY_LINK, PRIMARY_ONLY);
+      this.inspection?.observe(raw, encodingOf(data, isBinary), PRIMARY_LINK);
     });
 
     ws.on("close", (code, reason) => {
@@ -454,8 +462,7 @@ export class ChargerConnection {
       }
       this.log.debugOcppFrame("secondary response (ignored)", raw, { url: state.logUrl });
       this.tracer?.fromSecondary(state.id, raw, encodingOf(data, isBinary));
-      // The charger never sees a secondary's CALL: nothing will answer it.
-      this.inspection?.observe(raw, encodingOf(data, isBinary), state.link, []);
+      this.inspection?.observe(raw, encodingOf(data, isBinary), state.link);
     });
 
     ws.on("pong", () => {

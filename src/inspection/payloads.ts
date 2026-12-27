@@ -1,17 +1,19 @@
-import type { Version } from "@open-ocpp-stack/ocpp-ts/model";
 import type { Issue } from "./inspection";
 
 type PayloadIssue = Pick<Issue, "reason" | "path" | "keyword" | "missing">;
 
-/** Checks payloads against the OCPP schemas of the versions the gateway negotiates. */
+/** The versions the gateway negotiates whose schemas are bundled. */
+export type InspectedVersion = "1.6" | "2.0.1";
+
+/** Checks payloads against the OCPP schemas. */
 export interface PayloadChecker {
   request(
-    version: Version,
+    version: InspectedVersion,
     action: string,
     sender: "station" | "csms",
     payload: unknown,
   ): PayloadIssue | undefined;
-  response(version: Version, action: string, payload: unknown): PayloadIssue | undefined;
+  response(version: InspectedVersion, action: string, payload: unknown): PayloadIssue | undefined;
 }
 
 /** Loaded on demand: the schemas weigh more than the rest of the gateway. */
@@ -21,18 +23,19 @@ export async function loadPayloadChecker(): Promise<PayloadChecker> {
     import("@open-ocpp-stack/ocpp-ts/validation/v16"),
     import("@open-ocpp-stack/ocpp-ts/validation/v201"),
   ]);
+  // Only the first issue of a payload is logged.
+  const limits = { maxIssues: 1 };
   const validators = {
-    "1.6": createValidator({ version: "1.6", schemas: v16.schemas }),
-    "2.0.1": createValidator({ version: "2.0.1", schemas: v201.schemas }),
+    "1.6": createValidator({ version: "1.6", schemas: v16.schemas, limits }),
+    "2.0.1": createValidator({ version: "2.0.1", schemas: v201.schemas, limits }),
   };
 
   const validate = (
-    version: Version,
+    version: InspectedVersion,
     action: string,
     kind: "request" | "response",
     payload: unknown,
   ): PayloadIssue | undefined => {
-    if (version !== "1.6" && version !== "2.0.1") return undefined;
     // OCPP-J allows `null` for an empty payload; the schemas only know `{}`.
     const result = validators[version].validate(action, kind, payload ?? {});
     if (result.ok) return undefined;
@@ -41,7 +44,7 @@ export async function loadPayloadChecker(): Promise<PayloadChecker> {
       reason: first.category,
       path: first.instancePath,
       keyword: first.keyword,
-      ...(first.missingProperty !== undefined && { missing: first.missingProperty }),
+      missing: first.missingProperty,
     };
   };
 

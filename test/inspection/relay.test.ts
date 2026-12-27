@@ -26,7 +26,6 @@ const RESPONSES = ['[3,"unknown",{}]', '["3","string-type",{}]', '[4,"e","Intern
 
 const cleanups: (() => unknown)[] = [];
 afterEach(async () => {
-  configureLogger({ logLevel: "error", sink: { stdout() {}, stderr() {} } });
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
@@ -39,7 +38,7 @@ describe.each<InspectionLevel | undefined>([undefined, "envelope", "payload"])(
       await Promise.all([primary, mirror].map(({ wss }) => once(wss, "listening")));
       const inspection = level && (await openInspection(level));
       const gateway = await startGateway(
-        { default: { primary: primary.url(), secondaries: [mirror.url()] } },
+        { default: { primary: primary.url(), secondaries: [`${mirror.url()}?token=SECRET`] } },
         {},
         { inspection },
       );
@@ -73,6 +72,7 @@ describe.each<InspectionLevel | undefined>([undefined, "envelope", "payload"])(
       expect(primary.received()).toHaveLength(FRAMES.length + RESPONSES.length);
       expect(charger.readyState).toBe(WebSocket.OPEN);
 
+      expect(lines.join("\n")).not.toContain("SECRET");
       const sources = new Set(
         lines
           .map((line) => JSON.parse(line) as { msg: string; source: string })
