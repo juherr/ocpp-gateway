@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@sentry/node": "^11.29.0",
-    "mongodb": "^7.10.1",
+    "mongodb": "^8.0.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
