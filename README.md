@@ -387,9 +387,9 @@ Inspection runs on the event loop all sessions share, so a frame delays the othe
 | Frame                                 | `off`          | `envelope`       | `payload`        |
 | ------------------------------------- | -------------- | ---------------- | ---------------- |
 | MeterValues, 1 value                  | 0.1 / 0.1 ms   | 0.1 / 0.1 ms     | 0.1 / 0.1 ms     |
-| MeterValues, 10 kB                    | 0.1 / 0.1 ms   | 0.1 / 0.2 ms     | 0.4 / 0.6 ms     |
-| MeterValues, 1 MB                     | 2.7 / 2.6 ms   | 7.4 / 2.5 ms     | 24 / 18 ms       |
-| Hostile: 1 MB of unknown properties   | 2.6 / 2.5 ms   | 33 / 27 ms       | 55 / 50 ms       |
+| MeterValues, 10 kB                    | 0.1 / 0.1 ms   | 0.1 / 0.1 ms     | 0.2 / 0.2 ms     |
+| MeterValues, 1 MB                     | 1.5 / 1.4 ms   | 4.7 / 4.6 ms     | 10 / 4.7 ms      |
+| Hostile: 1 MB of unknown properties   | 1.5 / 1.4 ms   | 22 / 17 ms       | 38 / 33 ms       |
 
 The target is under 1 ms added per frame up to 10 kB, which covers usual OCPP traffic. Nothing bounds the cost of larger frames but `MAX_MESSAGE_BYTES`: lower it, or leave inspection off, where chargers you do not trust can connect.
 

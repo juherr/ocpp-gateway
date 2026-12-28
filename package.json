@@ -48,7 +48,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@open-ocpp-stack/ocpp-ts": "0.0.1-alpha.6",
+    "@open-ocpp-stack/ocpp-ts": "0.0.1-alpha.9",
     "@open-ocpp-trace/core": "^0.1.0",
     "@open-ocpp-trace/jsonl": "^0.1.0",
     "@open-ocpp-trace/viewer-standalone": "^0.1.0",
